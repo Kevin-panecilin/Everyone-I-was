@@ -1,25 +1,33 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Everyone I was</title>
 <meta name="description" content="A puzzle game of twelve levels in which the only one who can help you is who you were before. Every step is a note, so solving a level composes a piece for music box.">
-<meta name="claude:search" content="A puzzle game of twelve levels in which you cooperate with your own earlier attempts. Each run repeats as an echo that holds gates, rings bells and keeps promises for the next one. Every step is a note on a harp, glockenspiel, marimba or plucked strings, so solving levels composes one continuous piece for music box. There is also an open stage for composing freely. Isometric night architecture, small cloaked figures with lanterns, time-loop echo puzzler.">
+<meta name="claude:search" content="A puzzle game of twelve levels in which you cooperate with your own earlier attempts. Each run repeats as an echo that holds gates, rings bells and keeps promises for the next one. Every step is a note on a harp, glockenspiel, marimba, hand chimes or plucked strings, so solving levels composes one continuous piece for music box. There is also an open stage for composing freely. Isometric night architecture, small cloaked figures with lanterns, time-loop echo puzzler.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#241c4a">
+<meta name="theme-color" content="#241a4d">
 <link rel="stylesheet" href="style.css">
-</head><body>
+</head><body class="title">
 <canvas id="scene" tabindex="0" aria-label="The palace. Tap a tile to walk there. Arrow keys move, space waits."></canvas>
 <canvas id="over" aria-hidden="true"></canvas>
-<header><p id="num"></p><h1 id="ttl">Everyone I was</h1><p id="say" aria-live="polite">Get home. You will need help, and the only one here is you.</p></header>
-<button class="corner" id="bl">Levels</button><button class="corner" id="bs" aria-pressed="true">Sound on</button>
+<header><p id="num"></p><h1 id="ttl"></h1><p id="say" aria-live="polite"></p></header>
+<button class="corner" id="bl" aria-label="Levels"><svg viewBox="0 0 24 24"><path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/></svg></button>
+<button class="corner" id="bs" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.500V5.500L7.500 9.500z"/><path class="wave" d="M15 9.200a4 4 0 0 1 0 5.600M17.500 6.800a7.500 7.500 0 0 1 0 10.400"/><path class="mute" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg></button>
+<section id="title"><h2>Everyone<br>I was</h2><p id="tag"></p><div class="row"><button id="tb" class="go"></button><button id="tl"></button></div><p id="head"></p><button id="lang" lang="zh">中文</button></section>
 <div id="card"></div>
 <footer id="panel">
   <div id="roll"><div id="names"></div><canvas id="score" tabindex="0" role="slider" aria-label="Time. Drag to look back and ahead." aria-valuemin="0"></canvas></div>
-  <div class="bar"><button id="bw">Wait<kbd>space</kbd></button><button id="bu">Undo<kbd>Z</kbd></button><button id="be">Rest here<kbd>enter</kbd></button><button id="bb">Take one back<kbd>X</kbd></button><button id="bh" aria-expanded="false">Hint<kbd>H</kbd></button><button id="bp">Perform</button></div>
+  <div class="bar">
+    <button id="bw"><svg viewBox="0 0 24 24"><path d="M9 6.500v11M15 6.500v11"/></svg><span></span><kbd>space</kbd></button>
+    <button id="bu"><svg viewBox="0 0 24 24"><path d="M9 7L5 11l4 4M5.500 11H15a4 4 0 0 1 0 8h-3"/></svg><span></span><kbd>Z</kbd></button>
+    <button id="be"><svg viewBox="0 0 24 24"><path d="M9 9.500h6v7H9zM10.500 9.500V8h3v1.500M12 8V4.500M8 19h8M12 12v2.500"/></svg><span></span><kbd>enter</kbd></button>
+    <button id="bb"><svg viewBox="0 0 24 24"><path d="M10 6.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zM4.500 19c.5-3.500 2.500-5 5.500-5s5 1.500 5.500 5M16 9h4.500"/></svg><span></span><kbd>X</kbd></button>
+    <button id="bh" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M9.500 15.500c0-1.500-2.500-2.500-2.500-5.500a5 5 0 0 1 10 0c0 3-2.500 4-2.500 5.500zM10 18.500h4"/></svg><span></span><kbd>H</kbd></button>
+    <button id="bp"><svg viewBox="0 0 24 24"><path d="M9 6l9 6-9 6z"/></svg><span></span></button>
+  </div>
 </footer>
 <div id="pop" role="dialog" aria-label="Options"></div>
-<section id="menu" role="dialog" aria-label="Levels"><div><h2>Your music box</h2><p id="mtext"></p><div id="list"></div><div class="row" id="mrow"></div>
-<p class="small">Instrument recordings from <a href="https://github.com/sgossner/VSCO-2-CE">VSCO 2: Community Edition</a> by Versilian Studios, public domain (CC0). Typeface: Josefin Sans, Open Font License.</p></div></section>
+<section id="menu" role="dialog" aria-label="Levels"><div><h2 id="mh"></h2><p id="mtext"></p><div id="list"></div><div class="row" id="mrow"></div><p class="small" id="credits"></p></div></section>
 <noscript>This game needs JavaScript.</noscript>
-<script src="js/levels.js"></script><script src="js/rules.js"></script><script src="js/music.js"></script><script src="js/shapes.js"></script><script src="js/scene.js"></script>
+<script src="js/levels.js"></script><script src="js/words.js"></script><script src="js/rules.js"></script><script src="js/music.js"></script><script src="js/shapes.js"></script><script src="js/world.js"></script><script src="js/scene.js"></script>
 <script src="js/game.js"></script>
-<script async src="snd/harp.js"></script><script async src="snd/glock.js"></script><script async src="snd/marimba.js"></script><script async src="snd/violin.js"></script><script async src="snd/cello.js"></script><script async src="snd/bass.js"></script><script async src="snd/bells.js"></script><script async src="snd/fx.js"></script>
+<script async src="snd/harp.js"></script><script async src="snd/glock.js"></script><script async src="snd/marimba.js"></script><script async src="snd/violin.js"></script><script async src="snd/cello.js"></script><script async src="snd/bass.js"></script><script async src="snd/chime.js"></script><script async src="snd/strings.js"></script>
 </body></html>

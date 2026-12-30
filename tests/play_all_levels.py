@@ -23,8 +23,8 @@ def check(ok, what):
     if not ok: errors.append(what)
 
 
-async def page(browser, url, saved=None):
-    c = await browser.new_context(viewport={'width': 900, 'height': 820}, accept_downloads=True)
+async def page(browser, url, saved=None, size=(900, 820)):
+    c = await browser.new_context(viewport={'width': size[0], 'height': size[1]}, accept_downloads=True, locale='en-US')
     if saved: await c.add_init_script(f"if(!localStorage.getItem('everyone-i-was'))localStorage.setItem('everyone-i-was',{json.dumps(json.dumps(saved))})")
     g = await c.new_page(); g.on('pageerror', lambda e: errors.append('page error: ' + str(e)))
     await g.goto(url); await g.wait_for_function('window.__g && __g.st().loaded', timeout=20000); return g
@@ -69,13 +69,38 @@ async def again(g):
     await g.evaluate('__g.load(0)'); p = await g.evaluate('SCENE.spot([0, 2])'); await g.wait_for_timeout(1700); await g.mouse.click(*p); await until(g, '__g.st().t === 2'); check(True, 'tapping a tile walks there')
 
 
+async def opening(g):
+    """The first picture, the chord you think over, the hints, the other language, and the road home at the end."""
+    check((await state(g))['mode'] == 'title', 'the game opens with its title'); await g.click('#tb'); await until(g, "__g.st().mode === 'play'")
+    try: await until(g, "__g.st().ac === 'running' && __g.st().bed === '0:0'", 5000); ok = True
+    except Exception: ok = False
+    check(ok, 'a chord is held while you think'); await g.wait_for_timeout(500)
+    await g.click('#bh'); await g.click('text=Tell me the plan'); await g.click('text=Show the steps'); check('Follow the numbers' in (await state(g))['msg'], 'the hints lead up to the steps')
+    await g.click('#bl'); await g.click('#mrow >> text=中文'); check(await g.text_content('#ttl') == '第一个你', 'the game speaks Chinese'); await g.click('#mrow >> text=English'); await g.click('#mrow >> text=Close')
+    await walk(g, 'DD'); await walk(g, 'RRRRR', False); await until(g, "__g.st().playing && __g.song()", 6000); await g.click('#bl'); await g.click('text=Play all of it so far')
+    await until(g, "__g.st().mode === 'full' && __g.st().playing && __g.st().vt > 1", 9000); await g.evaluate('__g.jump(__g.song().segs.slice(-1)[0].b + 1)')
+    try: await until(g, '__g.st().road', 3000); ok = True
+    except Exception: ok = False
+    check(ok, 'at the end everyone walks home on one road'); await g.evaluate('__g.jump(__g.song().beat(__g.song().dur) + 9)'); await until(g, '!__g.st().playing', 9000); await g.click('text=Back to the game'); check((await state(g))['mode'] == 'play', 'and the game goes on')
+
+
+async def screens(browser, url):
+    """On screens of every shape, each tile can be seen and tapped and no control lies outside."""
+    async def one(size):
+        g = await page(browser, url, None, size); bad = await g.evaluate("""async () => { const bad = [], wait = ms => new Promise(r => setTimeout(r, ms)); for (const lang of [0, 1]) { if (lang) __g.speak(); for (let i = 0; i < LEVELS.length; i++) { __g.load(i); __g.settle(); await wait(60); const l = LEVELS[i], say = document.getElementById('say').getBoundingClientRect(), p = document.getElementById('panel').getBoundingClientRect(), side = innerHeight <= 520 && innerWidth >= 600;
+          l.m.forEach((r, z) => [...r].forEach((c, x) => { if (c === ' ') return; const [a, b] = SCENE.spot([x, z]); if (a < 6 || a > innerWidth - 6 || b < 6 || b > innerHeight - 6 || (side ? a > p.left : b > p.top) || String(SCENE.pick(a, b)) !== x + ',' + z) bad.push([lang, i + 1, x, z]) }));
+          for (const e of document.querySelectorAll('.bar button, .corner, header p, h1')) { const q = e.getBoundingClientRect(); if (q.width && (q.left < -1 || q.right > innerWidth + 1 || q.top < -1 || q.bottom > innerHeight + 1)) bad.push([lang, i + 1, e.id]) } } } return bad }""")
+        check(not bad, f'everything fits on {size[0]} × {size[1]}' + (f': {bad[:6]}' if bad else '')); await g.context.close()
+    await asyncio.gather(*(one(s) for s in [(390, 844), (320, 568), (844, 390), (667, 375), (820, 1180), (1440, 900)]))
+
+
 async def saves(g):
     """An old save opens in the new version, and the whole piece can be played and kept."""
     n = await g.evaluate('__g.solved().map(s => s.l)'); check(n == list(range(12)), f'a save from before still counts ({len(n)} of 12 levels)')
-    await g.click('#bl'); await g.click('text=Play all of it so far') if await g.locator('text=Play all of it so far').count() else await g.click('text=Play the whole piece')
+    await g.click('#tl'); await g.click('text=Play the whole piece')
     await until(g, "__g.st().mode === 'full' && __g.st().playing && __g.st().vt > 1", 9000); check(True, 'the whole piece plays'); await g.click('text=Stop')
     await g.click('#bl')
-    async with g.expect_download(timeout=55000) as d: await g.click('text=Save as audio file')
+    async with g.expect_download(timeout=30000) as d: await g.click('text=Save as audio file')
     size = os.path.getsize(await (await d.value).path()); check(size > 15e6, f'saved {(await d.value).suggested_filename}, {size / 1e6:.0f} MB')
 
 
@@ -100,7 +125,9 @@ async def main():
         b = await p.chromium.launch(executable_path=os.environ.get('CHROMIUM'), args=['--autoplay-policy=no-user-gesture-required'] + os.environ.get('CHROMIUM_ARGS', '').split())
         g = await page(b, url); old = before(*await g.evaluate('[LEVELS.map(l => l.way || null), LEVELS.map(l => l.m), LEVELS.map(l => l.T)]'))
         pages = await asyncio.gather(*(page(b, url, k) for k in (None, None, None, old)))
-        done = await asyncio.gather(levels(g, [0, 1, 2]), levels(pages[0], [3, 4, 5, 6]), levels(pages[1], [7, 8, 9]), levels(pages[2], [10, 11]), again(await page(b, url)), saves(pages[3]), return_exceptions=True)
+        done = await asyncio.gather(levels(g, [0, 1, 2]), levels(pages[0], [3, 4, 5, 6]), levels(pages[1], [7, 8, 9]), levels(pages[2], [10, 11]), again(await page(b, url)), opening(await page(b, url)), saves(pages[3]), return_exceptions=True) + [None]
+        try: await screens(b, url)
+        except Exception as e: done.append(e)
         for e in done:
             if e: errors.append(repr(e)[:300])
         await b.close()
