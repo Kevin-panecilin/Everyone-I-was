@@ -6,7 +6,7 @@ const en = {
   next: 'Keep going', stage: 'To the open stage', all: 'Play the whole piece', some: 'Play all of it so far', hear: 'Hear it again', other: 'Another way through', stop: 'Stop', again: 'Play it again', save: 'Save as audio file', home: 'Back to the game', close: 'Close',
   recording: 'Recording…', failed: 'Not saved. Try again', tuning: 'Tuning the instruments…',
   box: 'Your music box', about: 'Each level you solve adds a passage, played by the instruments you choose.', written: (n, m) => ` ${n} of ${m} written.`,
-  credits: 'Recordings of real instruments from <a href="https://github.com/sgossner/VSCO-2-CE">VSCO 2: Community Edition</a> and <a href="https://github.com/sgossner/VCSL">VCSL</a> by Versilian Studios, public domain (CC0). Typeface: Josefin Sans, Open Font License.',
+  credits: 'Recordings of real instruments from <a href="https://github.com/sgossner/VSCO-2-CE">VSCO 2: Community Edition</a> and <a href="https://github.com/sgossner/VCSL">VCSL</a> by Versilian Studios, public domain (CC0). Typefaces: Almendra and Alegreya, Open Font License.',
   climb: 'Too high to climb back up.', ledge: 'From a ledge you can only go down.', stuck: 'This one can’t climb out. Let them rest here, and cross as the next you.', after: 'Whoever holds this gate came after you. Only those who came before can help.', shut: 'Closed. Someone has to be on the matching plate as you step through.', noway: 'There is no open way there from here.',
   bells: 'Together! The bell gate is open for good.', owe: t => `A promise. Someone has to hold this gate at step ${t}.`, oweBell: t => `A promise. The bells must have rung together by step ${t}.`,
   first: 'The gate is open. Rest here, and the next you begins.', second: 'The one before you repeats every step. The gate will open for you.', homeOwe: 'Home, on a promise. Rest here, then go and keep it.', homeNow: 'Home. Rest here, then bring the others.',
@@ -22,7 +22,7 @@ const zh = {
   next: '继续走', stage: '去自由舞台', all: '听整首曲子', some: '听目前写成的', hear: '再听一次', other: '换一种走法', stop: '停止', again: '再放一遍', save: '存成音频文件', home: '回到游戏', close: '关闭',
   recording: '正在录制…', failed: '没有存成，再试一次', tuning: '正在调音…',
   box: '你的八音盒', about: '每解开一关，曲子就多一段，用你选的乐器演奏。', written: (n, m) => `已写成 ${n} / ${m} 段。`,
-  credits: '全部是真实乐器的录音，来自 Versilian Studios 的 <a href="https://github.com/sgossner/VSCO-2-CE">VSCO 2: Community Edition</a> 和 <a href="https://github.com/sgossner/VCSL">VCSL</a>，公有领域（CC0）。英文字体：Josefin Sans，Open Font License。',
+  credits: '全部是真实乐器的录音，来自 Versilian Studios 的 <a href="https://github.com/sgossner/VSCO-2-CE">VSCO 2: Community Edition</a> 和 <a href="https://github.com/sgossner/VCSL">VCSL</a>，公有领域（CC0）。英文字体：Almendra 和 Alegreya，Open Font License。',
   climb: '太高了，爬不回去。', ledge: '站在边沿上，只能往下跳。', stuck: '这一个你上不来了。让他留在这里，下一个你从他肩上过去。', after: '撑住这道门的人在你之后才来。只有先来的人能帮你。', shut: '门关着。你走进去的那一步，得有人站在同样记号的踏板上。', noway: '从这里走不到那边。',
   bells: '同时敲响了！钟门从此一直开着。', owe: t => `这是一个承诺：第 ${t} 步，必须有人撑住这道门。`, oweBell: t => `这是一个承诺：最迟第 ${t} 步，钟要同时敲响。`,
   first: '门开了。在这里停下，下一个你就会出发。', second: '上一个你会重复走过的每一步。门会为你打开。', homeOwe: '靠一个承诺到家了。在这里停下，再去兑现它。', homeNow: '到家了。在这里停下，再去带其他人回来。',
@@ -33,7 +33,7 @@ const zh = {
   long: { harp: '竖琴', glock: '钟琴', marimba: '马林巴', violin: '小提琴拨奏', cello: '大提琴拨奏', chime: '手钟' }, short: { harp: '竖琴', glock: '钟琴', marimba: '马林巴', violin: '小提琴', cello: '大提琴', chime: '手钟' },
   // name, task, what is said at the end, and the two hints of every level
   level: [
-    ['第一个你', '去亮着灯的门口。有人站在圆形踏板上，门才会开。', '你到家了。还有一个你站在踏板上。', '只有圆形踏板上站着人，门才开着。', '第一个你：走下去站上踏板，停下。第二个你：直接走向门口。'],
+    ['第一个你', '去那团金色的光里。有人站在圆形踏板上，门才会开。', '你到家了。还有一个你站在踏板上。', '只有圆形踏板上站着人，门才开着。', '第一个你：走下去站上踏板，停下。第二个你：直接走向那团光。'],
     ['需要你的时候', '两道门，只有一个你去开。看着步数，在需要你的那一刻赶到。金色音符可拿可不拿，它会叫醒竖琴。', '又到家了。还有一个你在第二道门前等着。', '一个你可以沿着上面的路，先后打开两道门。', '第一个你：经过圆形踏板，走到三角踏板停下。第二个你：走一步，等两步，每道门都会在你到的时候打开。'],
     ['溪流', '第一个走进水里的你上不来。但下一个你可以踩着他的肩膀过去。', '鞋没有湿。还有两个你站在水里。', '先下水的人留在那里，后来的人可以从他身上过去。', '第一个你停在第一段水里。第二个你过去，停在下一段水里。第三个你走回家。'],
     ['各守一处', '一个给水，一个给门，一个回家。', '已经走过四道门。还有六个你留在外面。', '数一数挡路的有什么：先是水，再是一道门，它的踏板在拐角后面。', '第一个你：下水。第二个你：过去，走到踏板上停下。第三个你：过去，在门前等一步。'],

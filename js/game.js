@@ -1,7 +1,7 @@
 // The game itself: walking, resting, time, the controls and the words.
 (function (G) {
 const { LEVELS, STAGE, ROMAN, PARTS, TURNED, MUSIC, SCENE, SAY } = G, R = G.RULES, { same, at, tile } = R, { t: T_ } = SAY, $ = i => document.getElementById(i), page = document.body;
-const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, KEY = 'everyone-i-was', LAST = STAGE - 1, FONT = "'Josefin Sans','PingFang SC',Futura,sans-serif";
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, KEY = 'everyone-i-was', LAST = STAGE - 1, FONT = "Alegreya,'Songti SC',Georgia,serif";
 
 /* ---------- state ---------- */
 // E: every self, in the order they were born. cur is the one walking, and also sits in E[ci].
@@ -33,7 +33,7 @@ const pluck = (k, n, g, d = 0) => { if (ac) live.note(group, { k, n, g }, soon()
 // Every step turns the crank by one beat: your own note, those of everyone who walks with you, and the harp and basses that belong under them.
 function hear(n, only) {
   if (!ac) return; later = []; const now = soon();
-  MUSIC.stepNotes(lv, E, i => who(i), n).forEach(e => { const band = e.i === undefined, mine = !band && E[e.i] === cur; if (only && band) return; const q = { ...e, g: e.g * (only ? .6 : band ? .9 : mine ? 1 : .55) }, t = now + e.d + (mine || band ? 0 : .012); if (e.d < .05) live.note(group, q, t); else later.push({ q, t }) });
+  MUSIC.stepNotes(lv, E, i => who(i), n).forEach(e => { const band = e.i === undefined, mine = !band && E[e.i] === cur; if (only && band) return; const q = { ...e, g: e.g * (only ? .6 : band ? .9 : mine ? 1 : .55) }, t = now + e.d + (mine || band ? 0 : .012); if (e.d < .05) live.note(group, q, t); else later.push({ q, t }); SCENE.strike(e.n, e.g, e.d) });
 }
 function flush() { if (ac && later.length) { const now = ac.currentTime; later = later.filter(({ q, t }) => { if (t > now + .05) return true; live.note(group, q, Math.max(t, now)); return false }) } }
 // The chord under the step you are on is held for as long as you think.
@@ -58,7 +58,8 @@ function load(n, keep) {
 }
 const settle = () => { if (introAt) { introAt = 0; page.classList.remove('intro') } };
 async function onward(n) { $('card').style.display = 'none'; await SCENE.leave(); load(n) }
-function dress(quick, place = L()) { const look = SCENE.level(place, quick), r = document.documentElement.style; r.setProperty('--ink', look.ink || '#fff'); r.setProperty('--glass', look.glass || '#120d2e'); document.querySelector('meta[name=theme-color]').content = look.sky[0]; size = ''; layout() }
+function dress(quick, place = L()) { const look = SCENE.level(place, quick); paint(look); document.querySelector('meta[name=theme-color]').content = look.paper[0]; size = ''; layout() }
+function paint(k) { const r = document.documentElement.style; for (const [n, v] of [['--ink', k.ink || '#fff'], ['--gold', k.ink || '#fbe2a8'], ['--glass', k.glass || '#0d0d2c'], ['--night', k.paper[0]]]) r.setProperty(n, v) }
 const nudge = m => { shake = 1; plan = []; thud(); if (m) msg = m; ui() };
 const playing = () => mode === 'play' || mode === 'rew';
 function act(d) {
@@ -131,10 +132,11 @@ async function begin(make, m, then) {
 function run() {
   if (perf.t0 === Infinity) return; const on = ac && ac.state === 'running'; if (perf.wall && on) { perf.t0 += ac.currentTime - performance.now() / 1000; perf.wall = false }
   const n = (perf.wall ? performance.now() / 1000 : ac.currentTime) - perf.t0, S = song;
-  if (!perf.wall) while (perf.i < S.ev.length && S.ev[perf.i].t < n + .3) { const e = S.ev[perf.i++], t = perf.t0 + e.t; if (t > ac.currentTime - .06) live.note(bus, e, Math.max(t, ac.currentTime)) }
+  if (!perf.wall) while (perf.i < S.ev.length && S.ev[perf.i].t < n + .3) { const e = S.ev[perf.i++], t = perf.t0 + e.t; if (t > ac.currentTime - .06) { live.note(bus, e, Math.max(t, ac.currentTime)); if (e.g > .1) SCENE.strike(e.n, e.g, Math.max(0, t - ac.currentTime)) } }
   const b = S.beat(n), g = [...S.segs].reverse().find(z => z.b <= b + .5) || S.segs[0], in_ = b - g.b;
   if (mode === 'full' && g.end) { // the last tune: everyone walks home on one road
-    if (!road) { road = { list: solved().flatMap(s => s.E.map((_, i) => i)).slice(0, 40), once: true }; dress(false, SCENE.ROAD); SCENE.release(road.list.concat(road.list), .5); ui() } vt = Math.max(0, in_ * 1.05) }
+    if (!road) { road = { list: solved().flatMap(s => s.E.map((_, i) => i)).slice(0, 40), once: true }; dress(false, SCENE.ROAD); SCENE.release(road.list.concat(road.list), .5); ui() } vt = Math.max(0, in_ * 1.05); const m = Math.max(0, Math.min(1, (n - S.tm(g.b)) / (S.dur - S.tm(g.b)) * 1.7 - .3));      // and on the way the night paper turns to gold
+      road.gild = m * m * (3 - 2 * m); if (m > .74 && !road.day) { road.day = true; paint(G.WORLD.LOOK[LAST]) } }
   else { if (mode === 'full' && g.l !== lv) { lv = g.l; E = best[lv]; dress(true); ui() }
     // the first note belongs to the first step, so the picture runs one step ahead of the beat
     vt = g.T ? Math.max(0, 1 + (in_ < g.T ? in_ : in_ - g.T)) : g.end ? L().T + Math.min(1.9, 1 + Math.max(0, in_)) : 0; perf.loop = g.T && in_ < g.T; perf.lap = g.T && in_ >= g.T ? 1 : 0 }
@@ -164,13 +166,17 @@ function cards() {
   btn(c, T_(lv < LAST ? 'next' : 'stage'), () => onward(lv < LAST ? lv + 1 : STAGE), 'go'); if (n > 1 && (n > LAST || mode === 'win')) btn(c, T_(n > LAST ? 'all' : 'some'), symphony); if (mode === 'win') { btn(c, T_('hear'), play); btn(c, T_('other'), () => load(lv)) }
   c.style.display = 'flex'; if (mode === 'win' && !calm) c.querySelector('button').focus({ preventScroll: true });
 }
+function ridges(l, k) {
+  const t = MUSIC.tune(l.tune), at_ = b => (t.notes.filter(n => n.b <= b).pop() || t.notes[0]).n, v = [...Array(17)].map((_, i) => at_(i / 16 * t.len)), lo = Math.min(...v), hi = Math.max(...v, lo + 1), s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 160 100'); s.setAttribute('preserveAspectRatio', 'none'); s.setAttribute('aria-hidden', 'true');
+  for (let j = 0; j < 3; j++) { const y = v.map((_, i) => 32 + j * 13 - (v[(i + j * 5) % 17] - lo) / (hi - lo) * 18); let d = `M0 ${y[0]}`; for (let i = 1; i < 17; i++) d += `C${i * 10 - 5} ${y[i - 1]} ${i * 10 - 5} ${y[i]} ${i * 10} ${y[i]}`; for (const [a, f, w] of [[d + 'V100H0Z', k.hill[j > 1 ? 1 : 0], 0], [d, 'none', 1]]) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', a); p.setAttribute('fill', f); if (w) p.setAttribute('stroke', k.line); else { p.setAttribute('stroke', 'none'); p.setAttribute('opacity', .5) } s.append(p) } } return s;
+}
 const open = () => $('menu').style.display === 'block';
 function menu(on) {
   const m = $('menu'); m.style.display = on ? 'block' : 'none'; pop(); if (!on) { $('scene').focus({ preventScroll: true }); return }
   audio(); const n = solved().length, l = $('list'), r = $('mrow'); l.innerHTML = r.innerHTML = ''; $('mh').textContent = T_('box'); $('credits').innerHTML = T_('credits');
   $('mtext').textContent = T_('about') + (n ? T_('written', n, LEVELS.length) : '');
-  LEVELS.forEach((q, i) => { const e = btn(l, '', () => { menu(false); load(i) }), b = document.createElement('b'), t = document.createElement('span'), d = document.createElement('em'), o = document.createElement('i'), k = G.WORLD.LOOK[i]; b.textContent = ROMAN[i]; t.textContent = W(i).n; d.textContent = best[i] ? (R.golden(q, best[i], 99) ? '♪ ✓' : '✓') : '';
-    e.style.setProperty('--bg', `linear-gradient(to top,${k.sky[2]},${k.sky[1]} 48%,${k.sky[0]})`); if (k.ink) { e.style.setProperty('--on', k.ink); e.style.setProperty('--soft', 'none') } o.style.setProperty('--orb', k.orb[0]); o.style.left = 12 + k.orb[1] * 56 + '%'; o.style.top = (1 - k.orb[2]) * 70 + 14 + '%'; e.append(o, b, t, d); e.disabled = !q.free && i > seen && !best[i]; if (i === lv) e.setAttribute('aria-current', true) });
+  LEVELS.forEach((q, i) => { const e = btn(l, '', () => { menu(false); load(i) }), b = document.createElement('b'), t = document.createElement('span'), d = document.createElement('em'), o = document.createElement('i'), k = G.WORLD.LOOK[i], hills = ridges(q, k); b.textContent = ROMAN[i]; t.textContent = W(i).n; d.textContent = best[i] ? (R.golden(q, best[i], 99) ? '♪ ✓' : '✓') : '';
+    e.style.setProperty('--bg', `linear-gradient(to top,${k.paper[2]},${k.paper[1]} 48%,${k.paper[0]})`); if (k.ink) { e.style.setProperty('--on', k.ink); e.style.setProperty('--soft', 'none') } o.style.setProperty('--orb', k.orb[0]); o.style.left = 24 + k.orb[1] * 36 + '%'; e.append(o, hills, b, t, d); e.disabled = !q.free && i > seen && !best[i]; if (i === lv) e.setAttribute('aria-current', true) });
   if (n) btn(r, T_(n > LAST ? 'all' : 'some'), symphony, 'go'); if (n && dl) btn(r, T_('save'), keep); btn(r, SAY.lang === 'zh' ? 'English' : '中文', () => { speak(); menu(true) }); btn(r, T_('close'), () => menu(false)); (l.children[lv].disabled ? l.children[0] : l.children[lv]).focus({ preventScroll: true }); m.scrollTop = 0;
 }
 // The small sheet above the controls: a hint, or what one of you plays
@@ -208,7 +214,7 @@ function ui() {
 const cv = $('scene'), ov = $('over'), sc = $('score'), g = ov.getContext('2d'), h = sc.getContext('2d'); let size = '', HEAD = 20, lane = 24;
 function fit(c, x) { const r = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, q = c.clientHeight; if (c.width !== Math.round(w * r) || c.height !== Math.round(q * r)) { c.width = Math.round(w * r); c.height = Math.round(q * r) } x.setTransform(r, 0, 0, r, 0, 0); return [w, q] }
 function layout() {
-  const side = innerHeight <= 520 && innerWidth >= 600; if (mode === 'title') { const b = innerWidth > innerHeight ? { top: innerHeight * .07, bottom: innerHeight * .04, left: innerWidth * .46 } : { top: innerHeight * .34, bottom: innerHeight * .2 }, key = ['t', innerWidth, innerHeight, devicePixelRatio].join(); if (key !== size) { size = key; SCENE.resize(b) } return }
+  const side = innerHeight <= 520 && innerWidth >= 600; SCENE.words($(mode === 'title' ? 'tag' : 'say').getBoundingClientRect()); if (mode === 'title') { const b = innerWidth > innerHeight ? { top: innerHeight * .07, bottom: innerHeight * .04, left: innerWidth * .46 } : { top: $('tag').offsetTop + $('tag').offsetHeight + 12, bottom: innerHeight - $('tb').parentNode.offsetTop + 8 }, key = ['t', innerWidth, innerHeight, devicePixelRatio].join(); if (key !== size) { size = key; SCENE.resize(b) } return }
   const k = L().K; lane = k > 3 ? 23 : 27; if (side) lane = Math.min(lane, k > 3 ? 21 : 26); document.documentElement.style.setProperty('--lane', lane + 'px'); sc.style.height = HEAD + lane * k + 6 + 'px';
   const p = $('panel').getBoundingClientRect(), hd = document.querySelector('header').getBoundingClientRect(); document.documentElement.style.setProperty('--panel', (mode === 'full' ? 4 : p.height) + 'px');
   const b = side ? { top: Math.min(hd.bottom + 4, innerHeight * .34), bottom: 14, right: p.width } : { top: hd.bottom + 8, bottom: (mode === 'full' ? 70 : p.height) + 14, right: 0 }, key = [innerWidth, innerHeight, devicePixelRatio, Math.round(b.top / 24), Math.round(b.bottom), b.right, lv, !!road].join(); if (key !== size) { size = key; SCENE.resize(b) }
@@ -216,24 +222,24 @@ function layout() {
 const X0 = 8, colW = () => (sc.clientWidth - 2 * X0) / (L().T + 1), tx = t => X0 + (t + .5) * colW();
 // The strip of the music box: one line for everyone, one bead for every note
 function score() {
-  const [w, q] = fit(sc, h), l = L(), T = l.T, cw = colW(), n = Math.min(T, Math.round(vt)), mid = HEAD - 9; h.clearRect(0, 0, w, q); h.font = '400 12.5px ' + FONT; h.textAlign = 'center'; h.textBaseline = 'middle';
+  const [w, q] = fit(sc, h), l = L(), T = l.T, cw = colW(), n = Math.min(T, Math.round(vt)), mid = HEAD - 9; h.clearRect(0, 0, w, q); h.font = '400 13.5px ' + FONT; h.textAlign = 'center'; h.textBaseline = 'middle';
   const px = tx(Math.max(0, Math.min(T, vt))); h.fillStyle = 'rgba(255,255,255,.055)'; h.beginPath(); h.roundRect(0, HEAD - 1, w, q - HEAD - 4, 9); h.fill(); h.fillStyle = 'rgba(255,255,255,.13)'; h.beginPath(); h.roundRect(px - cw / 2, 0, cw, q - 5, 7); h.fill();
-  for (let t = 1; t <= T; t++) { h.fillStyle = 'rgba(255,255,255,.07)'; h.fillRect(tx(t) - .5, HEAD + 3, 1, q - HEAD - 12); if (cw < 17 && t % 2 && t !== n) continue; h.fillStyle = t === n ? '#fff' : 'rgba(255,255,255,.55)'; h.fillText(t, tx(t), mid) }
-  for (let i = 0; i < l.K; i++) { const y = HEAD + lane * (i + .5), e = E[i]; h.strokeStyle = 'rgba(255,255,255,.16)'; h.lineWidth = 1; h.beginPath(); h.moveTo(X0, y); h.lineTo(w - X0, y); h.stroke(); if (!e) continue;
+  for (let t = 1; t <= T; t++) { h.fillStyle = 'rgba(251,222,160,.1)'; h.fillRect(tx(t) - .5, HEAD + 3, 1, q - HEAD - 12); if (cw < 17 && t % 2 && t !== n) continue; h.fillStyle = t === n ? '#fff' : 'rgba(255,255,255,.55)'; h.fillText(t, tx(t), mid - 1) }
+  for (let i = 0; i < l.K; i++) { const y = HEAD + lane * (i + .5), e = E[i]; h.strokeStyle = 'rgba(251,222,160,.34)'; h.lineWidth = 1; h.beginPath(); h.moveTo(X0, y); h.lineTo(w - X0, y); h.stroke(); if (!e) continue;
     const c = SCENE.LAMP[i], H = p => y - (MUSIC.rise(l, p) - 6) / 6 * (lane / 2 - 6), end = e === cur ? e.length - 1 : T;
     // where this one keeps a plate down
     for (let t = 1; t <= end; t++) { const k = tile(l, ...at(e, t)); if (k && 'abc'.includes(k)) { h.fillStyle = SCENE.SIGN[k]; h.globalAlpha = .6; h.beginPath(); h.roundRect(tx(t) - cw / 2 + .5, y + lane / 2 - 4, cw - 1, 2.5, 1.2); h.fill(); h.globalAlpha = 1 } }
     h.strokeStyle = c; h.globalAlpha = .4; h.lineWidth = 1.5; h.lineJoin = 'round'; h.beginPath(); h.moveTo(tx(0), H(e[0])); for (let t = 1; t < e.length; t++) h.lineTo(tx(t), H(e[t])); h.stroke(); h.globalAlpha = 1; h.fillStyle = c; h.shadowColor = c;
-    for (let t = 1; t < e.length; t++) if (!same(e[t], e[t - 1])) { h.shadowBlur = t === n ? 14 : 5; h.beginPath(); h.arc(tx(t), H(e[t]), t === n ? 5 : 3.1, 0, 7); h.fill() } h.shadowBlur = 0 }
+    for (let t = 1; t < e.length; t++) if (!same(e[t], e[t - 1])) { h.shadowBlur = t === n ? 14 : 5; h.beginPath(); h.ellipse(tx(t), H(e[t]), t === n ? 6.2 : 4.3, t === n ? 4.6 : 3.1, -.4, 0, 7); h.fill() } h.shadowBlur = 0 }
   R.passes(l, E, cur).concat(R.sunk(l, E)).filter(o => !o.ok).forEach(o => { h.strokeStyle = SCENE.LAMP[o.i]; h.lineWidth = 1.8; h.beginPath(); h.arc(tx(o.t), mid - 1, 9.5, 0, 7); h.stroke() });
   h.strokeStyle = '#ffd890'; h.lineWidth = 1.5; h.beginPath(); h.moveTo(px, HEAD); h.lineTo(px, q - 6); h.stroke(); h.fillStyle = '#ffd890'; h.beginPath(); h.moveTo(px - 5, q); h.lineTo(px + 5, q); h.lineTo(px, q - 7); h.fill(); sc.setAttribute('aria-valuenow', n);
 }
 function marks(t) {
   const [w, q] = fit(ov, g), l = L(); g.clearRect(0, 0, w, q); g.textAlign = 'center'; g.textBaseline = 'middle'; if (!playing() || introAt) return;
   if (guide >= 0 && cur && l.way && l.way[ci]) { // the steps of one solution, for whoever walks now
-    const p = R.walk(l, l.way[ci]), on = {}; p.forEach((c, k) => { if (k) (on[c] = on[c] || []).push(k) }); g.strokeStyle = SCENE.LAMP[ci]; g.lineWidth = 2.5; g.setLineDash([2, 7]); g.lineCap = 'round'; g.globalAlpha = .9; g.beginPath(); p.forEach((c, k) => { const s = SCENE.spot(c, .03); k ? g.lineTo(...s) : g.moveTo(...s) }); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; g.font = '600 14px ' + FONT;
-    for (const k in on) { const a = on[k], parts = []; a.forEach(v => { const z = parts[parts.length - 1]; if (z && z[1] === v - 1) z[1] = v; else parts.push([v, v]) }); const s = parts.map(z => z[0] === z[1] ? z[0] : z[0] + '–' + z[1]).join(' · '), [x, y] = SCENE.spot(k.split(',').map(Number), .03), m = g.measureText(s).width / 2 + 8; g.fillStyle = a.includes(cur.length) ? '#ffd890' : 'rgba(18,13,46,.82)'; g.beginPath(); g.roundRect(x - m, y - 11, m * 2, 22, 11); g.fill(); g.fillStyle = a.includes(cur.length) ? '#33203a' : '#fff'; g.fillText(s, x, y + 1.5) } }
-  R.passes(l, E, cur).filter(o => !o.ok).forEach(o => { const [x, y] = SCENE.spot(o.p, 1.95), r = 14 * (1 + (calm ? 0 : .06 * Math.sin(t * 5))); g.fillStyle = '#fff'; g.strokeStyle = SCENE.LAMP[o.i]; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#2a1c3a'; g.font = '600 16px ' + FONT; g.fillText(o.t, x, y + 1.5) });
+    const p = R.walk(l, l.way[ci]), on = {}; p.forEach((c, k) => { if (k) (on[c] = on[c] || []).push(k) }); g.strokeStyle = SCENE.LAMP[ci]; g.lineWidth = 2.5; g.setLineDash([2, 7]); g.lineCap = 'round'; g.globalAlpha = .9; g.beginPath(); p.forEach((c, k) => { const s = SCENE.spot(c, .03); k ? g.lineTo(...s) : g.moveTo(...s) }); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; g.font = '600 15px ' + FONT;
+    for (const k in on) { const a = on[k], parts = []; a.forEach(v => { const z = parts[parts.length - 1]; if (z && z[1] === v - 1) z[1] = v; else parts.push([v, v]) }); const s = parts.map(z => z[0] === z[1] ? z[0] : z[0] + '–' + z[1]).join(' · '), [x, y] = SCENE.spot(k.split(',').map(Number), .03), m = g.measureText(s).width / 2 + 8; g.fillStyle = a.includes(cur.length) ? '#ffd890' : 'rgba(18,13,46,.82)'; g.beginPath(); g.roundRect(x - m, y - 11, m * 2, 22, 11); g.fill(); g.fillStyle = a.includes(cur.length) ? '#33203a' : '#fff'; g.fillText(s, x, y + .5) } }
+  R.passes(l, E, cur).filter(o => !o.ok).forEach(o => { const [x, y] = SCENE.spot(o.p, 2.25), r = 14 * (1 + (calm ? 0 : .06 * Math.sin(t * 5))); g.fillStyle = '#fff'; g.strokeStyle = SCENE.LAMP[o.i]; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#2a1c3a'; g.font = '600 17px ' + FONT; g.fillText(o.t, x, y + .5) });
   // where you can go first, until you have found out: arrows for a keyboard, soft rings for a finger
   if (!lv && E.length === 1 && cur && (cur.length === 1 || usedKeys < 3)) { const p = cur[cur.length - 1], fine = matchMedia('(pointer:fine)').matches; if (fine || cur.length === 1) for (const [d, s] of [[[1, 0], '→'], [[0, 1], '↓']]) { const c = [p[0] + d[0], p[1] + d[1]]; if (tile(l, ...c) === null) continue; const [x, y] = SCENE.spot(c, .03);
       if (fine) { g.fillStyle = 'rgba(18,13,46,.72)'; g.beginPath(); g.roundRect(x - 13, y - 13, 26, 26, 8); g.fill(); g.fillStyle = '#fff'; g.font = '400 17px sans-serif'; g.fillText(s, x, y + 1) } else { const k = (t * .7) % 1; g.strokeStyle = `rgba(255,232,180,${.9 * (1 - k)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 8 + 16 * k, (8 + 16 * k) * .58, 0, 0, 7); g.stroke() } } }
@@ -249,7 +255,7 @@ function frame(ms) {
   else if (mode === 'rew') { vt -= dt * T / (calm ? .05 : .85); if (vt <= 0) { vt = 0; if (cur) { mode = 'play'; ui() } else mode = 'play' } }
   else if (mode === 'play') { if (cur) { const d = now - vt; vt = calm ? now : Math.abs(d) < .01 ? now : vt + Math.sign(d) * Math.min(Math.abs(d), dt * Math.max(4.4, Math.abs(d) * 7)); if (plan.length && performance.now() - stepAt > Math.min(.4, L().sec) * 1000) act(plan.shift()) } else { vt += dt * 3; if (vt > T + 3) vt = 0 } }
   else if (mode === 'win' && vt < T + 2) vt = Math.min(T + 2, vt + dt * 7);
-  idle(); flush(); bed(t); SCENE.draw(road ? { t, dt, road: road.list, once: road.once, vt, E: [], late: false } : { t, dt, E, vt, cur, shake, late: !!perf, loop: !!perf && perf.loop, lap: perf ? perf.lap : 0, mark: playing() }); if (mode !== 'full' && mode !== 'title') score(); marks(t); requestAnimationFrame(frame);
+  idle(); flush(); bed(t); SCENE.draw(road ? { t, dt, road: road.list, once: road.once, gild: road.gild, vt, E: [], late: false } : { t, dt, E, vt, cur, shake, late: !!perf, loop: !!perf && perf.loop, lap: perf ? perf.lap : 0, mark: playing() }); if (mode !== 'full' && mode !== 'title') score(); marks(t); requestAnimationFrame(frame);
 }
 
 /* ---------- input ---------- */
@@ -266,7 +272,7 @@ let dn = null; cv.addEventListener('pointerdown', e => { dn = [e.clientX, e.clie
 cv.addEventListener('pointerup', e => {
   if (!dn) return; const x = e.clientX - dn[0], y = e.clientY - dn[1], r = Math.hypot(x, y); dn = null; if (popFor) return pop(); if (!playing() || !cur) return;
   if (r < 14) return go(SCENE.pick(e.clientX, e.clientY)); plan = []; const p = cur[cur.length - 1]; let top = null;
-  for (const [d, a, b] of [[[1, 0], .866, .5], [[0, 1], -.866, .5], [[-1, 0], -.866, -.5], [[0, -1], .866, -.5]]) { const v = (x * a + y * b) / r + (tile(L(), p[0] + d[0], p[1] + d[1]) !== null ? .3 : 0); if (!top || v > top[1]) top = [d, v] } act(top[0]);
+  for (const d of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const [a, b] = SCENE.way(d), v = (x * a + y * b) / r + (tile(L(), p[0] + d[0], p[1] + d[1]) !== null ? .3 : 0); if (!top || v > top[1]) top = [d, v] } act(top[0]);
 });
 // Drag the timeline like the crank of a music box. Let go, and time returns to where you are.
 function look(t) { if (!playing() && mode !== 'win') return; plan = []; if (mode === 'rew') mode = 'play'; busy(); scrub = t }

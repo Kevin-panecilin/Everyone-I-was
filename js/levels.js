@@ -13,9 +13,9 @@ G.LEVELS = [
 { n: 'The first of you', T: 8, K: 2, m: ['S..A.G', '.', 'a.n'], st: { '1,0': '>', '0,1': 'v' },
   ch: 'Dm7 Am7 Bbmaj7 C7sus', end: 'F', sec: .50, tex: 's b h|s b h t',
   tune: 'A5/ G5/ F5 C5_2 | D5_2 F5 G5 | A5',
-  s: 'Get to the lit door. The gate is open only while someone stands on the round plate.',
+  s: 'Get to the golden light. The gate is open only while someone stands on the round plate.',
   w: 'You got home. One of you is still standing on the plate.',
-  hint: ['The gate is open only while someone stands on the round plate.', 'First you: go down to the plate and rest there. Next you: walk straight to the door.'],
+  hint: ['The gate is open only while someone stands on the round plate.', 'First you: go down to the plate and rest there. Next you: walk straight to the light.'],
   way: ['DD', 'RRRRR'] },
 { n: 'Be there when it matters', T: 12, K: 2, m: ['..a..b.n', '.', 'S.A..B.G'], st: { '0,1': 'v' },
   ch: 'F C/E Dm7 Bbmaj7 F/A Gm7 C7sus F7', end: 'Bb', sec: .47, tex: 's b d|s b d c t',
@@ -34,7 +34,7 @@ G.LEVELS = [
 { n: 'One of each', T: 12, K: 3, m: ['S.~..A.G', '    .', '    an'], st: { '1,0': '>', '4,1': 'v' },
   ch: 'Gm Ebmaj7 Bb/D F Ebmaj7 Cm7 D7sus D7', end: 'G', sec: .46, tex: 's b d c|s b d h t',
   tune: 'Bb5/ A5/ G5 D5 | Eb5_3 | C6/ Bb5/ A5 D5 | F#5_2 A5 | G5',
-  s: 'One for the water, one for the gate, one for the door.',
+  s: 'One for the water, one for the gate, one to go home.',
   w: 'Four doors so far. Six of you are still out there.',
   hint: ['Count what is in the way: water, then a gate whose plate is around the corner.', 'First you: into the water. Second you: across, down to the plate, and stay. Third you: across, and wait one step before the gate.'],
   way: ['RR', 'RRRRDD', 'RRRR.RRR'] },
@@ -97,7 +97,7 @@ G.LEVELS = [
 { n: 'Open stage', T: 16, K: 5, free: 1, m: ['.........', '.........', '....S....', '.........', '.........'],
   ch: 'D Gmaj7 Bm7 A Gmaj7 D/F# Em7 A7sus', end: 'D', sec: .42, tex: 's b h|s b h c t',
   tune: 'F#6/ E6/ D6 A5_2 | B5_2 A5_2 | G6/ F#6/ E6 B5_2 | D6_3 E6 | F#6',
-  s: 'No gates and no door. Every tile is a note: toward the back and the right is higher, and waiting holds the note. Whatever you leave here joins the whole piece.', w: '' }];
+  s: 'No gates and no goal. Every tile is a note: toward the back and the right is higher, and waiting holds the note. Whatever you leave here joins the whole piece.', w: '' }];
 G.STAGE = 12;
 G.ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', '✦'];
 // what each self plays until you choose something else

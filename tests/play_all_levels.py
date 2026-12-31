@@ -64,7 +64,7 @@ async def again(g):
     check(kept == held == [9, 9], 'walking again after a win leaves the finished piece alone')
     await g.evaluate('__g.load(1)'); await walk(g, 'UURRRRR'); await walk(g, 'R', False); await g.wait_for_timeout(500)
     b = await g.locator('#score').bounding_box(); await g.mouse.move(b['x'] + 20, b['y'] + 40); await g.mouse.down(); await g.mouse.move(b['x'] + b['width'] * .8, b['y'] + 40, steps=8); await g.wait_for_timeout(350)
-    s = await state(g); check(s['vt'] > 7 and s['t'] == 1, 'dragging the timeline looks ahead without taking steps'); await g.mouse.up(); await g.wait_for_timeout(900)
+    s = await state(g); check(s['vt'] > 7 and s['t'] == 1, 'dragging the timeline looks ahead without taking steps'); await g.mouse.up(); await until(g, 'Math.abs(__g.st().vt - 1) < .05')
     s = await state(g); check(abs(s['vt'] - 1) < .05, 'letting go returns to now')
     await g.evaluate('__g.load(0)'); p = await g.evaluate('SCENE.spot([0, 2])'); await g.wait_for_timeout(1700); await g.mouse.click(*p); await until(g, '__g.st().t === 2'); check(True, 'tapping a tile walks there')
 
