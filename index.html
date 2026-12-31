@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Everyone I was</title>
 <meta name="description" content="A puzzle game of twelve levels in which the only one who can help you is who you were before. Every step is a note, so solving a level composes a piece for music box.">
-<meta name="claude:search" content="A puzzle game of twelve levels in which you cooperate with your own earlier attempts. Each run repeats as an echo that holds gates, rings bells and keeps promises for the next one. Every step is a note on a harp, glockenspiel, marimba, hand chimes or plucked strings, so solving levels composes one continuous piece for music box. There is also an open stage for composing freely. Gold ink on indigo paper, a road of organ pipes and harps, small robed figures with lanterns, time-loop echo puzzler.">
+<meta name="claude:search" content="A puzzle game of twelve levels in which you cooperate with your own earlier attempts. Each run repeats as an echo that holds gates, rings bells and keeps promises for the next one. Every step is a note on a harp, glockenspiel, marimba, hand chimes or plucked strings, so solving levels composes one continuous piece for music box. There is also an open stage for composing freely. Lacquer keys inlaid with gold, glass organ pipes that fill with light, harps for gates, small robed figures carrying lights, time-loop echo puzzler.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#241a4d">
+<meta name="theme-color" content="#060920">
 <link rel="stylesheet" href="style.css">
 </head><body class="title">
 <canvas id="scene" tabindex="0" aria-label="The road. Tap a tile to walk there. Arrow keys move, space waits."></canvas>
@@ -18,7 +18,7 @@
   <div class="bar">
     <button id="bw"><svg viewBox="0 0 24 24"><path d="M9 6.500v11M15 6.500v11"/></svg><span></span><kbd>space</kbd></button>
     <button id="bu"><svg viewBox="0 0 24 24"><path d="M9 7L5 11l4 4M5.500 11H15a4 4 0 0 1 0 8h-3"/></svg><span></span><kbd>Z</kbd></button>
-    <button id="be"><svg viewBox="0 0 24 24"><path d="M9 9.500h6v7H9zM10.500 9.500V8h3v1.500M12 8V4.500M8 19h8M12 12v2.500"/></svg><span></span><kbd>enter</kbd></button>
+    <button id="be"><svg viewBox="0 0 24 24"><path d="M4.500 15.500a7.500 7.500 0 0 1 15 0"/><circle cx="12" cy="14.800" r="1.300" fill="currentColor"/></svg><span></span><kbd>enter</kbd></button>
     <button id="bb"><svg viewBox="0 0 24 24"><path d="M10 6.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zM4.500 19c.5-3.500 2.500-5 5.500-5s5 1.500 5.500 5M16 9h4.500"/></svg><span></span><kbd>X</kbd></button>
     <button id="bh" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M9.500 15.500c0-1.500-2.500-2.500-2.500-5.500a5 5 0 0 1 10 0c0 3-2.500 4-2.500 5.500zM10 18.500h4"/></svg><span></span><kbd>H</kbd></button>
     <button id="bp"><svg viewBox="0 0 24 24"><path d="M9 6l9 6-9 6z"/></svg><span></span></button>
@@ -27,7 +27,7 @@
 <div id="pop" role="dialog" aria-label="Options"></div>
 <section id="menu" role="dialog" aria-label="Levels"><div><h2 id="mh"></h2><p id="mtext"></p><div id="list"></div><div class="row" id="mrow"></div><p class="small" id="credits"></p></div></section>
 <noscript>This game needs JavaScript.</noscript>
-<script src="js/levels.js"></script><script src="js/words.js"></script><script src="js/rules.js"></script><script src="js/music.js"></script><script src="js/shapes.js"></script><script src="js/world.js"></script><script src="js/scene.js"></script>
+<script src="js/levels.js"></script><script src="js/words.js"></script><script src="js/rules.js"></script><script src="js/music.js"></script><script src="js/shapes.js"></script><script src="js/world.js"></script><script src="js/light.js"></script><script src="js/scene.js"></script>
 <script src="js/game.js"></script>
 <script async src="snd/harp.js"></script><script async src="snd/glock.js"></script><script async src="snd/marimba.js"></script><script async src="snd/violin.js"></script><script async src="snd/cello.js"></script><script async src="snd/bass.js"></script><script async src="snd/chime.js"></script><script async src="snd/strings.js"></script>
 </body></html>

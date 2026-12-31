@@ -4,7 +4,8 @@
     python3 tests/play_all_levels.py            (it serves the folder by itself)
 
 Plays the solutions that the hints in js/levels.js show, so it contains none of its own.
-Set CHROMIUM to use a browser that is already installed. The parts run side by side.
+Set CHROMIUM to use a browser that is already installed. It needs the graphics chip, on a Mac:
+CHROMIUM_ARGS='--use-angle=metal --enable-gpu --ignore-gpu-blocklist'. The parts run side by side.
 """
 import asyncio, functools, http.server, json, os, threading
 from playwright.async_api import async_playwright

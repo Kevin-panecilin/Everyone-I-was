@@ -1,13 +1,13 @@
 // The game itself: walking, resting, time, the controls and the words.
 (function (G) {
 const { LEVELS, STAGE, ROMAN, PARTS, TURNED, MUSIC, SCENE, SAY } = G, R = G.RULES, { same, at, tile } = R, { t: T_ } = SAY, $ = i => document.getElementById(i), page = document.body;
-const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, KEY = 'everyone-i-was', LAST = STAGE - 1, FONT = "Alegreya,'Songti SC',Georgia,serif";
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, KEY = 'everyone-i-was', LAST = STAGE - 1, FONT = "Newsreader,'Songti SC',Georgia,serif";
 
 /* ---------- state ---------- */
 // E: every self, in the order they were born. cur is the one walking, and also sits in E[ci].
 // mode: title, play, rew (time runs back), perf (a passage is played), win, full (the whole piece)
 let lv = 0, E = [], ci = 0, cur = null, old = null, vt = 0, mode = 'title', msg = '', shake = 0, best = {}, seen = 0, ins = {}, snd = true;
-let song = null, perf = null, plan = [], stepAt = 0, scrub = null, idleAt = 0, hintAt = {}, guide = -1, usedKeys = 0, dl = null, road = null, tongue = '', introAt = 0;
+let song = null, perf = null, plan = [], stepAt = 0, scrub = null, idleAt = 0, hintAt = {}, guide = -1, usedKeys = 0, dl = null, road = null, tongue = '', introAt = 0, day = false;
 const L = () => LEVELS[lv], W = (i = lv) => SAY.level(LEVELS[i], i), who = (i, l = lv) => { const k = ins[l] && ins[l][i]; return MUSIC.PLAY.includes(k) ? k : PARTS[l][i] || 'harp' };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: 2, best, lv, seen, ins, lang: tongue })) } catch (e) {} };
 const full = p => Array.from({ length: L().T + 1 }, (_, t) => at(p, t));
@@ -58,8 +58,9 @@ function load(n, keep) {
 }
 const settle = () => { if (introAt) { introAt = 0; page.classList.remove('intro') } };
 async function onward(n) { $('card').style.display = 'none'; await SCENE.leave(); load(n) }
-function dress(quick, place = L()) { const look = SCENE.level(place, quick); paint(look); document.querySelector('meta[name=theme-color]').content = look.paper[0]; size = ''; layout() }
-function paint(k) { const r = document.documentElement.style; for (const [n, v] of [['--ink', k.ink || '#fff'], ['--gold', k.ink || '#fbe2a8'], ['--glass', k.glass || '#0d0d2c'], ['--night', k.paper[0]]]) r.setProperty(n, v) }
+function dress(quick, place = L()) { G.first = mode === 'title'; const look = SCENE.level(place, quick); paint(look); document.querySelector('meta[name=theme-color]').content = look.paper[0]; size = ''; layout() }
+function paint(k) { const r = document.documentElement.style; for (const [n, v] of [['--ink', k.ink || '#fff'], ['--gold', k.ink || '#fbe3b4'], ['--pane', k.day ? '#fffaf0' : mixHex(k.paper[0], '#05061a', .45)], ['--on', k.ink || '#fff'], ['--hair', k.day ? 'rgba(122,74,28,.24)' : 'rgba(251,222,170,.26)'], ['--warm', k.day ? '#dd9d45' : '#f8d08a'], ['--night', k.paper[0]]]) r.setProperty(n, v); day = !!k.day }
+const mixHex = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
 const nudge = m => { shake = 1; plan = []; thud(); if (m) msg = m; ui() };
 const playing = () => mode === 'play' || mode === 'rew';
 function act(d) {
@@ -136,7 +137,7 @@ function run() {
   const b = S.beat(n), g = [...S.segs].reverse().find(z => z.b <= b + .5) || S.segs[0], in_ = b - g.b;
   if (mode === 'full' && g.end) { // the last tune: everyone walks home on one road
     if (!road) { road = { list: solved().flatMap(s => s.E.map((_, i) => i)).slice(0, 40), once: true }; dress(false, SCENE.ROAD); SCENE.release(road.list.concat(road.list), .5); ui() } vt = Math.max(0, in_ * 1.05); const m = Math.max(0, Math.min(1, (n - S.tm(g.b)) / (S.dur - S.tm(g.b)) * 1.7 - .3));      // and on the way the night paper turns to gold
-      road.gild = m * m * (3 - 2 * m); if (m > .74 && !road.day) { road.day = true; paint(G.WORLD.LOOK[LAST]) } }
+      road.gild = m * m * (3 - 2 * m); if (m > .62 && !road.day) { road.day = true; paint(G.WORLD.LOOK[LAST]) } }
   else { if (mode === 'full' && g.l !== lv) { lv = g.l; E = best[lv]; dress(true); ui() }
     // the first note belongs to the first step, so the picture runs one step ahead of the beat
     vt = g.T ? Math.max(0, 1 + (in_ < g.T ? in_ : in_ - g.T)) : g.end ? L().T + Math.min(1.9, 1 + Math.max(0, in_)) : 0; perf.loop = g.T && in_ < g.T; perf.lap = g.T && in_ >= g.T ? 1 : 0 }
@@ -166,17 +167,20 @@ function cards() {
   btn(c, T_(lv < LAST ? 'next' : 'stage'), () => onward(lv < LAST ? lv + 1 : STAGE), 'go'); if (n > 1 && (n > LAST || mode === 'win')) btn(c, T_(n > LAST ? 'all' : 'some'), symphony); if (mode === 'win') { btn(c, T_('hear'), play); btn(c, T_('other'), () => load(lv)) }
   c.style.display = 'flex'; if (mode === 'win' && !calm) c.querySelector('button').focus({ preventScroll: true });
 }
-function ridges(l, k) {
-  const t = MUSIC.tune(l.tune), at_ = b => (t.notes.filter(n => n.b <= b).pop() || t.notes[0]).n, v = [...Array(17)].map((_, i) => at_(i / 16 * t.len)), lo = Math.min(...v), hi = Math.max(...v, lo + 1), s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 160 100'); s.setAttribute('preserveAspectRatio', 'none'); s.setAttribute('aria-hidden', 'true');
-  for (let j = 0; j < 3; j++) { const y = v.map((_, i) => 32 + j * 13 - (v[(i + j * 5) % 17] - lo) / (hi - lo) * 18); let d = `M0 ${y[0]}`; for (let i = 1; i < 17; i++) d += `C${i * 10 - 5} ${y[i - 1]} ${i * 10 - 5} ${y[i]} ${i * 10} ${y[i]}`; for (const [a, f, w] of [[d + 'V100H0Z', k.hill[j > 1 ? 1 : 0], 0], [d, 'none', 1]]) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', a); p.setAttribute('fill', f); if (w) p.setAttribute('stroke', k.line); else { p.setAttribute('stroke', 'none'); p.setAttribute('opacity', .5) } s.append(p) } } return s;
+// A level in small: five strings, and on them the tune it will play
+function strings(l, k, done) {
+  const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), put = (n, o) => { const e = document.createElementNS(NS, n); for (const a in o) e.setAttribute(a, o[a]); s.append(e) }; s.setAttribute('viewBox', '0 0 200 132'); s.setAttribute('preserveAspectRatio', 'none'); s.setAttribute('aria-hidden', 'true');
+  const t = MUSIC.tune(l.tune), v = t.notes.map(n => n.n), lo = Math.min(...v), hi = Math.max(...v, lo + 1), w = lo % 7, mid = x => 62 + 7 * Math.sin(x / 200 * 4.4 + w), gap = x => 4.6 + 1.8 * Math.sin(x / 200 * 3 + w * 2);
+  for (let j = -2; j < 3; j++) { let d = ''; for (let x = 0; x <= 200; x += 10) d += (x ? 'L' : 'M') + x + ' ' + (mid(x) + j * gap(x)).toFixed(1); put('path', { d, stroke: k.line, fill: 'none', opacity: .5 }) }
+  t.notes.forEach(n => { const x = 12 + n.b / t.len * 172, y = mid(x) + (2 - (n.n - lo) / (hi - lo) * 4) * gap(x); put('ellipse', { cx: x.toFixed(1), cy: y.toFixed(1), rx: 3.1, ry: 2.3, transform: `rotate(-20 ${x.toFixed(1)} ${y.toFixed(1)})`, fill: k.line, stroke: 'none', opacity: done ? 1 : .32 }) }); return s;
 }
 const open = () => $('menu').style.display === 'block';
 function menu(on) {
   const m = $('menu'); m.style.display = on ? 'block' : 'none'; pop(); if (!on) { $('scene').focus({ preventScroll: true }); return }
   audio(); const n = solved().length, l = $('list'), r = $('mrow'); l.innerHTML = r.innerHTML = ''; $('mh').textContent = T_('box'); $('credits').innerHTML = T_('credits');
   $('mtext').textContent = T_('about') + (n ? T_('written', n, LEVELS.length) : '');
-  LEVELS.forEach((q, i) => { const e = btn(l, '', () => { menu(false); load(i) }), b = document.createElement('b'), t = document.createElement('span'), d = document.createElement('em'), o = document.createElement('i'), k = G.WORLD.LOOK[i], hills = ridges(q, k); b.textContent = ROMAN[i]; t.textContent = W(i).n; d.textContent = best[i] ? (R.golden(q, best[i], 99) ? '♪ ✓' : '✓') : '';
-    e.style.setProperty('--bg', `linear-gradient(to top,${k.paper[2]},${k.paper[1]} 48%,${k.paper[0]})`); if (k.ink) { e.style.setProperty('--on', k.ink); e.style.setProperty('--soft', 'none') } o.style.setProperty('--orb', k.orb[0]); o.style.left = 24 + k.orb[1] * 36 + '%'; e.append(o, hills, b, t, d); e.disabled = !q.free && i > seen && !best[i]; if (i === lv) e.setAttribute('aria-current', true) });
+  LEVELS.forEach((q, i) => { const e = btn(l, '', () => { menu(false); load(i) }), b = document.createElement('b'), t = document.createElement('span'), d = document.createElement('em'), o = document.createElement('i'), k = G.WORLD.LOOK[i], tune = strings(q, k, !!best[i]); b.textContent = ROMAN[i]; t.textContent = W(i).n; d.textContent = best[i] ? (R.golden(q, best[i], 99) ? '♪ ✓' : '✓') : '';
+    e.style.setProperty('--bg', `linear-gradient(to top,${k.paper[2]},${k.paper[1]} 55%,${k.paper[0]})`); if (k.ink) e.style.setProperty('--on', k.ink); o.style.setProperty('--orb', k.orb[0]); o.style.left = 14 + k.orb[1] * 46 + '%'; e.append(o, tune, b, t, d); e.disabled = !q.free && i > seen && !best[i]; if (i === lv) e.setAttribute('aria-current', true) });
   if (n) btn(r, T_(n > LAST ? 'all' : 'some'), symphony, 'go'); if (n && dl) btn(r, T_('save'), keep); btn(r, SAY.lang === 'zh' ? 'English' : '中文', () => { speak(); menu(true) }); btn(r, T_('close'), () => menu(false)); (l.children[lv].disabled ? l.children[0] : l.children[lv]).focus({ preventScroll: true }); m.scrollTop = 0;
 }
 // The small sheet above the controls: a hint, or what one of you plays
@@ -193,8 +197,8 @@ function sheet(i) {
 }
 let nameKey = '';
 function names() {
-  const box = $('names'), key = [SAY.lang, lv, E.length, ci, ...E.map((_, i) => who(i))].join(); if (key === nameKey) return; nameKey = key; box.innerHTML = '';
-  E.forEach((_, i) => { const b = document.createElement('button'), d = document.createElement('i'); d.style.setProperty('--c', SCENE.LAMP[i]); b.append(d, `${i + 1} ${T_('short')[who(i)]}`); b.setAttribute('aria-label', T_('who', i + 1, T_('long')[who(i)])); if (i === ci) b.className = 'on'; b.onclick = () => { audio(); sheet(i) }; box.append(b) });
+  const box = $('names'), key = [SAY.lang, lv, day, E.length, ci, ...E.map((_, i) => who(i))].join(); if (key === nameKey) return; nameKey = key; box.innerHTML = '';
+  E.forEach((_, i) => { const b = document.createElement('button'), d = document.createElement('i'); d.style.setProperty('--c', day ? INK[i] : SCENE.LAMP[i]); b.append(d, `${i + 1} ${T_('short')[who(i)]}`); b.setAttribute('aria-label', T_('who', i + 1, T_('long')[who(i)])); if (i === ci) b.className = 'on'; b.onclick = () => { audio(); sheet(i) }; box.append(b) });
 }
 // All words that do not change while you play
 function words() {
@@ -211,7 +215,7 @@ function ui() {
 }
 
 /* ---------- layout, timeline and marks ---------- */
-const cv = $('scene'), ov = $('over'), sc = $('score'), g = ov.getContext('2d'), h = sc.getContext('2d'); let size = '', HEAD = 20, lane = 24;
+const cv = $('scene'), ov = $('over'), sc = $('score'), g = ov.getContext('2d'), h = sc.getContext('2d'); let size = '', HEAD = 24, lane = 24; const INK = ['#c8741a', '#c43a6a', '#157f9c', '#6546c8', '#3f8a40'];
 function fit(c, x) { const r = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, q = c.clientHeight; if (c.width !== Math.round(w * r) || c.height !== Math.round(q * r)) { c.width = Math.round(w * r); c.height = Math.round(q * r) } x.setTransform(r, 0, 0, r, 0, 0); return [w, q] }
 function layout() {
   const side = innerHeight <= 520 && innerWidth >= 600; SCENE.words($(mode === 'title' ? 'tag' : 'say').getBoundingClientRect()); if (mode === 'title') { const b = innerWidth > innerHeight ? { top: innerHeight * .07, bottom: innerHeight * .04, left: innerWidth * .46 } : { top: $('tag').offsetTop + $('tag').offsetHeight + 12, bottom: innerHeight - $('tb').parentNode.offsetTop + 8 }, key = ['t', innerWidth, innerHeight, devicePixelRatio].join(); if (key !== size) { size = key; SCENE.resize(b) } return }
@@ -220,29 +224,29 @@ function layout() {
   const b = side ? { top: Math.min(hd.bottom + 4, innerHeight * .34), bottom: 14, right: p.width } : { top: hd.bottom + 8, bottom: (mode === 'full' ? 70 : p.height) + 14, right: 0 }, key = [innerWidth, innerHeight, devicePixelRatio, Math.round(b.top / 24), Math.round(b.bottom), b.right, lv, !!road].join(); if (key !== size) { size = key; SCENE.resize(b) }
 }
 const X0 = 8, colW = () => (sc.clientWidth - 2 * X0) / (L().T + 1), tx = t => X0 + (t + .5) * colW();
-// The strip of the music box: one line for everyone, one bead for every note
+// The score: one line for everyone, one bead for every note
 function score() {
-  const [w, q] = fit(sc, h), l = L(), T = l.T, cw = colW(), n = Math.min(T, Math.round(vt)), mid = HEAD - 9; h.clearRect(0, 0, w, q); h.font = '400 13.5px ' + FONT; h.textAlign = 'center'; h.textBaseline = 'middle';
-  const px = tx(Math.max(0, Math.min(T, vt))); h.fillStyle = 'rgba(255,255,255,.055)'; h.beginPath(); h.roundRect(0, HEAD - 1, w, q - HEAD - 4, 9); h.fill(); h.fillStyle = 'rgba(255,255,255,.13)'; h.beginPath(); h.roundRect(px - cw / 2, 0, cw, q - 5, 7); h.fill();
-  for (let t = 1; t <= T; t++) { h.fillStyle = 'rgba(251,222,160,.1)'; h.fillRect(tx(t) - .5, HEAD + 3, 1, q - HEAD - 12); if (cw < 17 && t % 2 && t !== n) continue; h.fillStyle = t === n ? '#fff' : 'rgba(255,255,255,.55)'; h.fillText(t, tx(t), mid - 1) }
-  for (let i = 0; i < l.K; i++) { const y = HEAD + lane * (i + .5), e = E[i]; h.strokeStyle = 'rgba(251,222,160,.34)'; h.lineWidth = 1; h.beginPath(); h.moveTo(X0, y); h.lineTo(w - X0, y); h.stroke(); if (!e) continue;
-    const c = SCENE.LAMP[i], H = p => y - (MUSIC.rise(l, p) - 6) / 6 * (lane / 2 - 6), end = e === cur ? e.length - 1 : T;
+  const [w, q] = fit(sc, h), l = L(), T = l.T, cw = colW(), n = Math.min(T, Math.round(vt)), mid = HEAD - 9, ink = day ? '74,44,20' : '255,255,255', gold = day ? '150,96,34' : '251,222,170'; h.clearRect(0, 0, w, q); h.font = '400 13px ' + FONT; h.textAlign = 'center'; h.textBaseline = 'middle';
+  const px = tx(Math.max(0, Math.min(T, vt))), beam = h.createLinearGradient(0, HEAD, 0, q); beam.addColorStop(0, `rgba(${gold},${day ? .3 : .26})`); beam.addColorStop(1, `rgba(${gold},.05)`); h.fillStyle = beam; h.beginPath(); h.roundRect(px - cw / 2, HEAD, cw, q - HEAD - 2, 5); h.fill();
+  for (let t = 1; t <= T; t++) { h.fillStyle = `rgba(${gold},${t % 4 ? .09 : .2})`; h.fillRect(Math.round(tx(t)) - .5, HEAD + 3, 1, q - HEAD - 8); if (cw < 17 && t % 2 && t !== n) continue; h.fillStyle = `rgba(${ink},${t === n ? 1 : .5})`; h.fillText(t, tx(t), mid - 1) }
+  for (let i = 0; i < l.K; i++) { const y = Math.round(HEAD + lane * (i + .5)) + .5, e = E[i]; h.strokeStyle = `rgba(${gold},${e ? .5 : .24})`; h.lineWidth = 1; h.beginPath(); h.moveTo(X0, y); h.lineTo(w - X0, y); h.stroke(); if (!e) continue;
+    const c = day ? INK[i] : SCENE.LAMP[i], H = p => y - (MUSIC.rise(l, p) - 6) / 6 * (lane / 2 - 6), end = e === cur ? e.length - 1 : T;
     // where this one keeps a plate down
-    for (let t = 1; t <= end; t++) { const k = tile(l, ...at(e, t)); if (k && 'abc'.includes(k)) { h.fillStyle = SCENE.SIGN[k]; h.globalAlpha = .6; h.beginPath(); h.roundRect(tx(t) - cw / 2 + .5, y + lane / 2 - 4, cw - 1, 2.5, 1.2); h.fill(); h.globalAlpha = 1 } }
-    h.strokeStyle = c; h.globalAlpha = .4; h.lineWidth = 1.5; h.lineJoin = 'round'; h.beginPath(); h.moveTo(tx(0), H(e[0])); for (let t = 1; t < e.length; t++) h.lineTo(tx(t), H(e[t])); h.stroke(); h.globalAlpha = 1; h.fillStyle = c; h.shadowColor = c;
-    for (let t = 1; t < e.length; t++) if (!same(e[t], e[t - 1])) { h.shadowBlur = t === n ? 14 : 5; h.beginPath(); h.ellipse(tx(t), H(e[t]), t === n ? 6.2 : 4.3, t === n ? 4.6 : 3.1, -.4, 0, 7); h.fill() } h.shadowBlur = 0 }
-  R.passes(l, E, cur).concat(R.sunk(l, E)).filter(o => !o.ok).forEach(o => { h.strokeStyle = SCENE.LAMP[o.i]; h.lineWidth = 1.8; h.beginPath(); h.arc(tx(o.t), mid - 1, 9.5, 0, 7); h.stroke() });
-  h.strokeStyle = '#ffd890'; h.lineWidth = 1.5; h.beginPath(); h.moveTo(px, HEAD); h.lineTo(px, q - 6); h.stroke(); h.fillStyle = '#ffd890'; h.beginPath(); h.moveTo(px - 5, q); h.lineTo(px + 5, q); h.lineTo(px, q - 7); h.fill(); sc.setAttribute('aria-valuenow', n);
+    for (let t = 1; t <= end; t++) { const k = tile(l, ...at(e, t)); if (k && 'abc'.includes(k)) { h.fillStyle = SCENE.SIGN[k]; h.globalAlpha = .75; h.beginPath(); h.roundRect(tx(t) - cw / 2 + .5, y + lane / 2 - 3.5, cw - 1, 2, 1); h.fill(); h.globalAlpha = 1 } }
+    h.strokeStyle = c; h.globalAlpha = .45; h.lineWidth = 1.4; h.lineJoin = 'round'; h.beginPath(); h.moveTo(tx(0), H(e[0])); for (let t = 1; t < e.length; t++) h.lineTo(tx(t), H(e[t])); h.stroke(); h.globalAlpha = 1; h.fillStyle = c;
+    for (let t = 1; t < e.length; t++) if (!same(e[t], e[t - 1])) { const now = t === n; if (now && !day) { h.shadowColor = c; h.shadowBlur = 12 } h.beginPath(); h.ellipse(tx(t), H(e[t]), now ? 5.6 : 4, now ? 4.1 : 2.9, -.42, 0, 7); h.fill(); h.shadowBlur = 0 } }
+  R.passes(l, E, cur).concat(R.sunk(l, E)).filter(o => !o.ok).forEach(o => { h.strokeStyle = day ? INK[o.i] : SCENE.LAMP[o.i]; h.lineWidth = 1.6; h.beginPath(); h.arc(tx(o.t), mid - 1, 9.5, 0, 7); h.stroke() });
+  h.strokeStyle = day ? '#a8661c' : '#ffdf9f'; h.lineWidth = 1.5; h.beginPath(); h.moveTo(px, HEAD - 1); h.lineTo(px, q - 2); h.stroke(); h.fillStyle = h.strokeStyle; h.beginPath(); h.moveTo(px, HEAD - 5); h.lineTo(px + 4, HEAD); h.lineTo(px, HEAD + 5); h.lineTo(px - 4, HEAD); h.fill(); sc.setAttribute('aria-valuenow', n);
 }
 function marks(t) {
   const [w, q] = fit(ov, g), l = L(); g.clearRect(0, 0, w, q); g.textAlign = 'center'; g.textBaseline = 'middle'; if (!playing() || introAt) return;
   if (guide >= 0 && cur && l.way && l.way[ci]) { // the steps of one solution, for whoever walks now
     const p = R.walk(l, l.way[ci]), on = {}; p.forEach((c, k) => { if (k) (on[c] = on[c] || []).push(k) }); g.strokeStyle = SCENE.LAMP[ci]; g.lineWidth = 2.5; g.setLineDash([2, 7]); g.lineCap = 'round'; g.globalAlpha = .9; g.beginPath(); p.forEach((c, k) => { const s = SCENE.spot(c, .03); k ? g.lineTo(...s) : g.moveTo(...s) }); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; g.font = '600 15px ' + FONT;
-    for (const k in on) { const a = on[k], parts = []; a.forEach(v => { const z = parts[parts.length - 1]; if (z && z[1] === v - 1) z[1] = v; else parts.push([v, v]) }); const s = parts.map(z => z[0] === z[1] ? z[0] : z[0] + '–' + z[1]).join(' · '), [x, y] = SCENE.spot(k.split(',').map(Number), .03), m = g.measureText(s).width / 2 + 8; g.fillStyle = a.includes(cur.length) ? '#ffd890' : 'rgba(18,13,46,.82)'; g.beginPath(); g.roundRect(x - m, y - 11, m * 2, 22, 11); g.fill(); g.fillStyle = a.includes(cur.length) ? '#33203a' : '#fff'; g.fillText(s, x, y + .5) } }
-  R.passes(l, E, cur).filter(o => !o.ok).forEach(o => { const [x, y] = SCENE.spot(o.p, 2.25), r = 14 * (1 + (calm ? 0 : .06 * Math.sin(t * 5))); g.fillStyle = '#fff'; g.strokeStyle = SCENE.LAMP[o.i]; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#2a1c3a'; g.font = '600 17px ' + FONT; g.fillText(o.t, x, y + .5) });
+    for (const k in on) { const a = on[k], parts = []; a.forEach(v => { const z = parts[parts.length - 1]; if (z && z[1] === v - 1) z[1] = v; else parts.push([v, v]) }); const s = parts.map(z => z[0] === z[1] ? z[0] : z[0] + '–' + z[1]).join(' · '), [x, y] = SCENE.spot(k.split(',').map(Number), .03), m = g.measureText(s).width / 2 + 8; g.fillStyle = a.includes(cur.length) ? '#f8d08a' : 'rgba(8,9,28,.84)'; g.beginPath(); g.roundRect(x - m, y - 11, m * 2, 22, 11); g.fill(); g.fillStyle = a.includes(cur.length) ? '#2b1c10' : '#fff'; g.fillText(s, x, y + .5) } }
+  R.passes(l, E, cur).filter(o => !o.ok).forEach(o => { const [x, y] = SCENE.spot(o.p, 2.32), r = 14 * (1 + (calm ? 0 : .06 * Math.sin(t * 5))); g.fillStyle = 'rgba(8,9,28,.88)'; g.strokeStyle = SCENE.LAMP[o.i]; g.lineWidth = 2.2; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = '600 15.5px ' + FONT; g.fillText(o.t, x, y + .5) });
   // where you can go first, until you have found out: arrows for a keyboard, soft rings for a finger
-  if (!lv && E.length === 1 && cur && (cur.length === 1 || usedKeys < 3)) { const p = cur[cur.length - 1], fine = matchMedia('(pointer:fine)').matches; if (fine || cur.length === 1) for (const [d, s] of [[[1, 0], '→'], [[0, 1], '↓']]) { const c = [p[0] + d[0], p[1] + d[1]]; if (tile(l, ...c) === null) continue; const [x, y] = SCENE.spot(c, .03);
-      if (fine) { g.fillStyle = 'rgba(18,13,46,.72)'; g.beginPath(); g.roundRect(x - 13, y - 13, 26, 26, 8); g.fill(); g.fillStyle = '#fff'; g.font = '400 17px sans-serif'; g.fillText(s, x, y + 1) } else { const k = (t * .7) % 1; g.strokeStyle = `rgba(255,232,180,${.9 * (1 - k)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 8 + 16 * k, (8 + 16 * k) * .58, 0, 0, 7); g.stroke() } } }
+  if (!lv && E.length === 1 && cur && (cur.length === 1 || usedKeys < 3)) { const p = cur[cur.length - 1], fine = matchMedia('(pointer:fine)').matches; if (fine || cur.length === 1) for (const d of [[1, 0], [0, 1]]) { const c = [p[0] + d[0], p[1] + d[1]]; if (tile(l, ...c) === null) continue; const [x, y] = SCENE.spot(c, .03);
+      if (fine) { const [u, v] = SCENE.way(d), k = calm ? 0 : 3 * Math.sin(t * 3.2); g.save(); g.translate(x + u * k, y + v * k); g.rotate(Math.atan2(v, u)); g.strokeStyle = '#ffe9c2'; g.lineWidth = 2; g.lineCap = g.lineJoin = 'round'; g.shadowColor = 'rgba(4,6,24,.9)'; g.shadowBlur = 8; g.beginPath(); g.moveTo(-12, 0); g.lineTo(12, 0); g.moveTo(5, -7); g.lineTo(12, 0); g.lineTo(5, 7); g.stroke(); g.restore() } else { const k = (t * .7) % 1; g.strokeStyle = `rgba(255,232,180,${.9 * (1 - k)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 8 + 16 * k, (8 + 16 * k) * .58, 0, 0, 7); g.stroke() } } }
 }
 
 /* ---------- the clock ---------- */
